@@ -3,6 +3,7 @@ from django.conf import settings
 from django.utils import timezone
 
 
+# 医生资料，停用后不再提供预约。
 class Doctor(models.Model):
     name = models.CharField(max_length=100)
     speciality = models.CharField(max_length=100)
@@ -13,7 +14,9 @@ class Doctor(models.Model):
         return self.name
 
 
+# Appointment 表示医生的可预约时段。
 class Appointment(models.Model):
+    # 连接另一张表
     doctor = models.ForeignKey(Doctor, on_delete=models.PROTECT, related_name="slots")
     date = models.DateField()
     start_time = models.TimeField()
@@ -40,6 +43,7 @@ class Appointment(models.Model):
         )
 
 
+# Booking 记录患者预约了哪个时段，以及预约状态。
 class Booking(models.Model):
     patient = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="bookings"
@@ -60,6 +64,7 @@ class Booking(models.Model):
     class Meta:
         ordering = ["-created_at"]
         constraints = [
+            # 同一时段只能有一条已确认预约，取消记录可以保留。
             models.UniqueConstraint(
                 fields=["appointment"],
                 condition=models.Q(status="confirmed"),
@@ -72,6 +77,7 @@ class Booking(models.Model):
 
     @property
     def can_cancel(self):
+        # 已取消或已经开始的预约不能再取消、改期。
         now = timezone.localtime()
         appointment = self.appointment
 

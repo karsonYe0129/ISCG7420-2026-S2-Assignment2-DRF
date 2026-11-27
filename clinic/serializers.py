@@ -31,6 +31,7 @@ class UserSerializer(serializers.ModelSerializer):
         read_only_fields = ["id", "username", "is_staff"]
 
 
+# 检查注册资料和密码，用 create_user() 创建用户。
 class RegistrationSerializer(serializers.ModelSerializer):
     password = serializers.CharField(write_only=True, trim_whitespace=False)
 
@@ -58,6 +59,7 @@ class DoctorSerializer(serializers.ModelSerializer):
         fields = ["id", "name", "speciality", "bio", "is_active"]
 
 
+# 整理时段数据，同时带上医生姓名和是否可预约。
 class SlotSerializer(serializers.ModelSerializer):
     doctor_name = serializers.CharField(source="doctor.name", read_only=True)
     speciality = serializers.CharField(source="doctor.speciality", read_only=True)
@@ -86,6 +88,7 @@ class SlotSerializer(serializers.ModelSerializer):
         )
 
     def validate(self, attrs):
+        # 新建、编辑时检查时间、医生状态和时段重叠。
         instance = self.instance
         values = {
             k: attrs.get(k, getattr(instance, k, None))
@@ -123,6 +126,7 @@ class SlotSerializer(serializers.ModelSerializer):
         return attrs
 
 
+# 预约响应中包含时段详情，前端可以直接用来显示。
 class BookingSerializer(serializers.ModelSerializer):
     slot = SlotSerializer(source="appointment", read_only=True)
     patient_name = serializers.SerializerMethodField()
@@ -142,6 +146,7 @@ class BookingSerializer(serializers.ModelSerializer):
             "created_at",
             "can_change",
         ]
+        # 患者身份和状态由后端控制，不能通过请求随意修改。
         read_only_fields = ["id", "patient", "status", "created_at"]
 
     def get_patient_name(self, obj):

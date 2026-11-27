@@ -41,6 +41,7 @@ class LoginView(APIView):
     throttle_scope = "login"
 
     def post(self, request):
+        # 验证用户名和密码，成功后返回 token 和用户资料。
         user = authenticate(
             username=request.data.get("username"), password=request.data.get("password")
         )
@@ -194,6 +195,7 @@ class BookingViewSet(viewsets.ModelViewSet):
         qs = Booking.objects.select_related("patient", "appointment__doctor").order_by(
             "appointment__date", "appointment__start_time"
         )
+        # 员工可查看全部预约，患者只能查看自己的预约。
         return (
             qs if self.request.user.is_staff else qs.filter(patient=self.request.user)
         )
@@ -209,6 +211,7 @@ class BookingViewSet(viewsets.ModelViewSet):
             raise ValidationError({"appointment": "This slot has already been booked."})
 
     def create(self, request, *args, **kwargs):
+        # 检查输入和时段是否可用，再为当前登录用户创建预约。
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         try:
@@ -232,6 +235,7 @@ class BookingViewSet(viewsets.ModelViewSet):
         )
 
     def partial_update(self, request, *args, **kwargs):
+        # 改期在同一个事务中完成，失败时保留原预约。
         try:
             with transaction.atomic():
                 owned = self.get_object()
@@ -262,6 +266,7 @@ class BookingViewSet(viewsets.ModelViewSet):
 
     @action(detail=True, methods=["post"])
     def cancel(self, request, pk=None):
+        # 取消只修改状态，保留预约历史。
         with transaction.atomic():
             owned = self.get_object()
             booking = Booking.objects.select_for_update().get(pk=owned.pk)
@@ -284,5 +289,6 @@ class PatientViewSet(viewsets.ModelViewSet):
 
     def perform_update(self, serializer):
         user = serializer.save()
+        # 停用患者账号时，同时撤销其登录 token。
         if not user.is_active:
             Token.objects.filter(user=user).delete()

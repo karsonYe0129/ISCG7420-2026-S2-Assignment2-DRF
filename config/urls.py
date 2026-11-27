@@ -2,6 +2,7 @@ from django.urls import include, path
 from rest_framework.routers import DefaultRouter
 from clinic import api
 
+# 把 API 地址连接到对应的 ViewSet；appointments 处理患者预约。
 router = DefaultRouter()
 router.register("doctors", api.DoctorViewSet, basename="doctor")
 router.register("slots", api.SlotViewSet, basename="slot")
